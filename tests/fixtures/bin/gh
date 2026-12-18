@@ -18,6 +18,12 @@ case "$*" in
     all="$*"; i=${all#*deployments/}; i=${i%%/*}; cat "${GH_FIXTURES:-/nonexistent}/statuses-$i.json" 2>/dev/null || echo '[]';;
   "api -X POST repos/"*/deployments\ *) echo '{"id": 42}';;
   "api -X POST repos/"*/statuses\ *) echo '{}';;
+  "api repos/"*"/commits/"*"/pulls"*) cat "${GH_COMMIT_PRS:-/nonexistent}" 2>/dev/null || echo '[]';;
+  "api --paginate repos/"*"/issues/"*"/comments"*) cat "${GH_COMMENTS:-/nonexistent}" 2>/dev/null || echo '[]';;
+  "api -X POST repos/"*"/issues/"*"/comments"*) echo '{"html_url": "https://github.com/twallac10/promo-kyverno-policies/pull/5#issuecomment-100"}';;
+  "api -X PATCH repos/"*"/issues/comments/"*)
+    all="$*"; i=${all#*comments/}; i=${i%% *}
+    echo "{\"html_url\": \"https://github.com/twallac10/promo-kyverno-policies/pull/5#issuecomment-$i\"}";;
   "pr list"*) [ -n "${GH_OPEN_PR:-}" ] && echo "$GH_OPEN_PR"; true;;
   "pr create"*) echo "https://github.com/twallac10/promo-kyverno-policies/pull/7";;
   "pr merge"*) [ "${GH_MERGE_FAIL:-}" = 1 ] && { echo "auto-merge is not allowed for this repository" >&2; exit 1; }; true;;
