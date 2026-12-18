@@ -42,6 +42,15 @@ runs:
         curl -fsSL "https://raw.githubusercontent.com/$FLEET_REPO/main/tiers.yaml" -o "$RUNNER_TEMP/tiers.yaml"
         "$GITHUB_ACTION_PATH/next-tier.sh" "$RUNNER_TEMP/tiers.yaml" "$TIER" | tee -a "$GITHUB_OUTPUT"
 
+    # The payload names its tier; GitHub names the sender. They must agree: only
+    # the tier's own dispatch App can report for it. A rejected event stops here.
+    - id: sender
+      shell: bash
+      env:
+        DISPATCH_APP: ${{ steps.tier.outputs.dispatch_app }}
+      run: |
+        "$GITHUB_ACTION_PATH/check-sender.sh" "$GITHUB_EVENT_PATH" "$DISPATCH_APP" | tee -a "$GITHUB_OUTPUT"
+
     - id: verify
       shell: bash
       env:
