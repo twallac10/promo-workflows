@@ -29,6 +29,10 @@ test_workflow_wiring() {
   [ "$(yq '.runs.steps[] | select(.id == "comment") | .["continue-on-error"]' "$ACT")" = true ] || fail "comment must never fail the event"
   last=$(yq '[.runs.steps[] | select(.id != "summary")] | .[-1].id' "$ACT")
   [ "$last" = comment ] || fail "comment must run after the PR steps it links (last before summary), not $last"
+  # The sender check runs, unconditionally, before anything trusts the event.
+  ids=$(yq '[.runs.steps[].id] | join(" ")' "$ACT")
+  case " $ids " in *" tier sender verify "*) ;; *) fail "sender must run between tier and verify: $ids";; esac
+  [ "$(yq '.runs.steps[] | select(.id == "sender") | (has("if") or has("continue-on-error"))' "$ACT")" = false ] || fail "sender must always gate"
   uses=$(yq '.jobs.promote.steps[] | select(.uses | test("actions/promote")) | .uses' "$W")
   [ "$uses" = "twallac10/promo-workflows/actions/promote@v$(cat "$ROOT/VERSION")" ] || fail "action pin $uses != v$(cat "$ROOT/VERSION")"
   [ "$(yq '.jobs.promote.concurrency["cancel-in-progress"]' "$W")" = false ] || fail "concurrency must queue, not cancel"

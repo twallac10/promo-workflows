@@ -1,8 +1,8 @@
 test_next_tier() {
   t="$FIX/tiers.yaml"
-  [ "$("$A/next-tier.sh" "$t" dev | tr '\n' ' ')" = "next=stg on_failure=hold requires_approval=false " ] || fail "dev"
-  [ "$("$A/next-tier.sh" "$t" stg | tr '\n' ' ')" = "next=prd on_failure=rollback requires_approval=false " ] || fail "stg"
-  [ "$("$A/next-tier.sh" "$t" prd | tr '\n' ' ')" = "next= on_failure=rollback requires_approval=true " ] || fail "prd"
+  [ "$("$A/next-tier.sh" "$t" dev | tr '\n' ' ')" = "next=stg on_failure=hold requires_approval=false dispatch_app=promo-dispatch-dev " ] || fail "dev"
+  [ "$("$A/next-tier.sh" "$t" stg | tr '\n' ' ')" = "next=prd on_failure=rollback requires_approval=false dispatch_app=promo-dispatch-stg " ] || fail "stg"
+  [ "$("$A/next-tier.sh" "$t" prd | tr '\n' ' ')" = "next= on_failure=rollback requires_approval=true dispatch_app=promo-dispatch-prd " ] || fail "prd"
   if "$A/next-tier.sh" "$t" qa >/dev/null 2>&1; then fail "unknown tier accepted"; fi
 }
 
