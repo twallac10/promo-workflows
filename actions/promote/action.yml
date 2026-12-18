@@ -183,6 +183,25 @@ runs:
       run: |
         "$GITHUB_ACTION_PATH/revert-pr.sh" . "$TIER" "$RUNNER_TEMP/evidence.md" | tee -a "$GITHUB_OUTPUT"
 
+    # Status back to the merged PR that put this release in the tier: one comment
+    # per tier, edited in place. Last, so it can link the PRs opened or closed
+    # above; informational, so a failure here never fails the event.
+    - id: comment
+      if: steps.verify.outputs.status == 'ok'
+      continue-on-error: true
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TIER: ${{ steps.parse.outputs.tier }}
+        OUTCOME: ${{ steps.parse.outputs.outcome }}
+        APP_SLUG: ${{ inputs.app-slug }}
+        PROMOTION: ${{ steps.open-pr.outputs.pr }}
+        REVERT: ${{ steps.revert.outputs.pr }}
+        CLOSED: ${{ steps.close-promotion.outputs.closed }}
+      run: |
+        "$GITHUB_ACTION_PATH/comment-pr.sh" . "$GITHUB_REPOSITORY" "$TIER" "$OUTCOME" "$APP_SLUG[bot]" \
+          "$RUNNER_TEMP/evidence.md" "$PROMOTION" "$REVERT" "$CLOSED" | tee -a "$GITHUB_OUTPUT"
+
     - id: summary
       if: always()
       shell: bash
@@ -191,6 +210,8 @@ runs:
         DEPLOYMENT: ${{ steps.deploy.outputs.deployment_url }}
         PROMOTION: ${{ steps.open-pr.outputs.pr }}
         REVERT: ${{ steps.revert.outputs.pr }}
+        SOURCE_PR: ${{ steps.comment.outputs.pr }}
+        COMMENT: ${{ steps.comment.outputs.comment }}
       run: |
         {
           echo "### Result"
@@ -198,4 +219,5 @@ runs:
           echo "- Deployment: ${DEPLOYMENT:-none}"
           echo "- Promotion PR: ${PROMOTION:-none}"
           echo "- Revert PR: ${REVERT:-none}"
+          echo "- Status comment: ${COMMENT:-none}${SOURCE_PR:+ (on $SOURCE_PR)}"
         } >> "$GITHUB_STEP_SUMMARY"

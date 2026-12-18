@@ -25,6 +25,10 @@ test_workflow_wiring() {
   step_if revert | grep -q "steps.parse.outputs.outcome == 'failure'" || fail "revert on failure only"
   step_if revert | grep -q "steps.tier.outputs.on_failure == 'rollback'" || fail "revert only in rollback tiers"
   step_if revert | grep -q "steps.parse.outputs.upgrade == 'true'" || fail "revert only after a failed upgrade (nothing to roll back after a first install)"
+  step_if comment | grep -q "steps.verify.outputs.status == 'ok'" || fail "comment must require a verified event"
+  [ "$(yq '.runs.steps[] | select(.id == "comment") | .["continue-on-error"]' "$ACT")" = true ] || fail "comment must never fail the event"
+  last=$(yq '[.runs.steps[] | select(.id != "summary")] | .[-1].id' "$ACT")
+  [ "$last" = comment ] || fail "comment must run after the PR steps it links (last before summary), not $last"
   uses=$(yq '.jobs.promote.steps[] | select(.uses | test("actions/promote")) | .uses' "$W")
   [ "$uses" = "twallac10/promo-workflows/actions/promote@v$(cat "$ROOT/VERSION")" ] || fail "action pin $uses != v$(cat "$ROOT/VERSION")"
   [ "$(yq '.jobs.promote.concurrency["cancel-in-progress"]' "$W")" = false ] || fail "concurrency must queue, not cancel"
